@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  fullName  String   @map("full_name") @db.VarChar(100)
+  avatarUrl String?  @map("avatar_url")
+  phone     String?  @db.VarChar(20)
+  cpf       String?  @unique @db.VarChar(14)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  accounts      Account[]
+  transactions  Transaction[] @relation("TransactionUser")
+  cards         Card[]
+  budgets       Budget[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model Account {
+  id        String      @id @default(uuid()) @db.Uuid
+  name      String      @db.VarChar(50)
+  type      AccountType
+  balance   Decimal     @default(0) @db.Decimal(15, 2)
+  currency  String      @default("BRL") @db.VarChar(3)
+  color     String      @default("#3B82F6") @db.VarChar(7)
+  active    Boolean     @default(true)
+  userId    String      @map("user_id") @db.Uuid
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Transaction {
+  id          String          @id @default(uuid()) @db.Uuid
+  description String          @db.VarChar(200)
+  amount      Decimal         @db.Decimal(15, 2)
+  type        TransactionType
+  category    String          @db.VarChar(50)
+  date        DateTime        @db.Date
+  notes       String?         @db.VarChar(500)
+  accountId   String          @map("account_id") @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz()
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user    User    @relation("TransactionUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([date(sort: Desc)])
+  @@index([category])
+  @@map("transactions")
+}
+
+model Card {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String   @db.VarChar(50)
+  lastDigits String   @map("last_digits") @db.VarChar(4)
+  brand      String   @db.VarChar(20)
+  cardLimit  Decimal  @map("card_limit") @db.Decimal(15, 2)
+  used       Decimal  @default(0) @db.Decimal(15, 2)
+  dueDay     Int      @map("due_day")
+  color      String   @default("#1E40AF") @db.VarChar(7)
+  active     Boolean  @default(true)
+  userId     String   @map("user_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("cards")
+}
+
+model Budget {
+  id        String   @id @default(uuid()) @db.Uuid
+  category  String   @db.VarChar(50)
+  amount    Decimal  @db.Decimal(15, 2)
+  spent     Decimal  @default(0) @db.Decimal(15, 2)
+  month     Int
+  year      Int
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category, month, year])
+  @@index([userId])
+  @@map("budgets")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String   @db.VarChar(100)
+  message   String   @db.VarChar(500)
+  type      String   @db.VarChar(30)
+  read      Boolean  @default(false)
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@index([createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  INVESTMENT
+  CREDIT
+
+  @@map("account_type")
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+
+  @@map("transaction_type")
+}
