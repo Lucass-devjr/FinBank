@@ -33,6 +33,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finbank
           NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-key-for-test
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
           NEXTAUTH_SECRET: placeholder-secret-for-test
           ENCRYPTION_KEY: placeholder-encryption-key-32chars
       - name: Build
@@ -41,5 +42,6 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finbank
           NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-key-for-build
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
           NEXTAUTH_SECRET: placeholder-secret-for-build
           ENCRYPTION_KEY: placeholder-encryption-key-32chars
