@@ -1,37 +1,45 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
-    branches: [main]
+    branches: [master, main]
 
 jobs:
-  quality:
+  ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-
-      - run: npm ci
-
-      - run: npx prisma generate
-
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma Client
+        run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finbank
       - name: Lint
         run: npm run lint
-
       - name: Type Check
         run: npm run typecheck
-
-      - name: Unit Tests
+      - name: Test
         run: npm run test
-
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finbank
+          NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-key-for-test
+          NEXTAUTH_SECRET: placeholder-secret-for-test
+          ENCRYPTION_KEY: placeholder-encryption-key-32chars
       - name: Build
         run: npm run build
         env:
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-key
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finbank
+          NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-key-for-build
+          NEXTAUTH_SECRET: placeholder-secret-for-build
+          ENCRYPTION_KEY: placeholder-encryption-key-32chars
